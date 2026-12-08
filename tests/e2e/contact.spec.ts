@@ -22,36 +22,57 @@ async function fillContact(page: import('@playwright/test').Page): Promise<void>
   await page.locator('#contact-message').fill('Necesito una aplicación sencilla.');
 }
 
-test('loads Turnstile only after interaction, submits, and clears the form without layout shift', async ({
-  page,
-}) => {
-  await mockTurnstile(page);
-  let completeRequest!: () => void;
-  const requestGate = new Promise<void>((resolve) => {
-    completeRequest = resolve;
-  });
-  await page.route('**/api/contact', async (route) => {
-    await requestGate;
-    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true }) });
-  });
-  await page.goto('/');
-  await expect(page.locator('script[src*="challenges.cloudflare.com"]')).toHaveCount(0);
-  await fillContact(page);
-  await expect(page.locator('script[src*="challenges.cloudflare.com"]')).toHaveCount(1);
-  await expect(page.locator('[data-turnstile-token]')).toHaveValue('test-turnstile-token');
+for (const { path, lang, success } of [
+  { path: '/', lang: 'es', success: 'Gracias. Te responderé pronto.' },
+  { path: '/en/', lang: 'en', success: "Thanks. I'll get back to you soon." },
+]) {
+  test(`${lang} loads localized Turnstile on interaction and submits without layout shift`, async ({
+    page,
+  }) => {
+    await mockTurnstile(page);
+    let completeRequest!: () => void;
+    const requestGate = new Promise<void>((resolve) => {
+      completeRequest = resolve;
+    });
+    await page.route('**/api/contact', async (route) => {
+      await requestGate;
+      await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true }) });
+    });
+    await page.goto(path);
+    const loader = page.locator('script[src*="challenges.cloudflare.com"]');
+    await expect(loader).toHaveCount(0);
+    await fillContact(page);
+    await expect(loader).toHaveAttribute(
+      'src',
+      'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit',
+    );
+    await expect(page.locator('[data-turnstile-token]')).toHaveValue('test-turnstile-token');
+    const widgetLanguage = await page.evaluate(
+      () =>
+        (window as Window & { __turnstileOptions?: { language: string } }).__turnstileOptions
+          ?.language,
+    );
+    expect(widgetLanguage).toBe(lang);
 
-  const initialHeight = await page.locator('html').evaluate((element) => element.scrollHeight);
-  await page.getByRole('button', { name: /Enviar mensaje|Send message/i }).click();
-  await expect(page.getByRole('button', { name: /Enviando|Sending/i })).toBeDisabled();
-  expect(await page.locator('html').evaluate((element) => element.scrollHeight)).toBe(
-    initialHeight,
-  );
-  completeRequest();
-  await expect(page.locator('[data-form-status]')).toHaveText('Gracias. Te responderé pronto.');
-  await expect(page.locator('#contact-name')).toHaveValue('');
-  await expect(page.locator('#contact-email')).toHaveValue('');
-  await expect(page.locator('#contact-message')).toHaveValue('');
-});
+    const initialHeight = await page.locator('html').evaluate((element) => element.scrollHeight);
+    const [request] = await Promise.all([
+      page.waitForRequest(
+        (request) => request.method() === 'POST' && request.url().endsWith('/api/contact'),
+      ),
+      page.getByRole('button', { name: /Enviar mensaje|Send message/i }).click(),
+    ]);
+    expect(request.postDataJSON()).toMatchObject({ lang, token: 'test-turnstile-token' });
+    await expect(page.getByRole('button', { name: /Enviando|Sending/i })).toBeDisabled();
+    expect(await page.locator('html').evaluate((element) => element.scrollHeight)).toBe(
+      initialHeight,
+    );
+    completeRequest();
+    await expect(page.locator('[data-form-status]')).toHaveText(success);
+    await expect(page.locator('#contact-name')).toHaveValue('');
+    await expect(page.locator('#contact-email')).toHaveValue('');
+    await expect(page.locator('#contact-message')).toHaveValue('');
+  });
+}
 
 for (const response of [
   { error: 'captcha', message: 'No se pudo verificar el captcha. Inténtalo de nuevo.' },

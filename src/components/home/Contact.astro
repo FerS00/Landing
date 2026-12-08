@@ -256,7 +256,7 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? '';
         return;
       }
       const script = document.createElement('script');
-      script.src = `https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&hl=${form?.dataset.lang ?? 'es'}`;
+      script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
       script.async = true;
       script.defer = true;
       script.onload = render;
