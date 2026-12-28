@@ -197,6 +197,10 @@ const words = (lang === 'es' ? es.hero.words : en.hero.words) as string[];
     min-width: 0;
   }
 
+  .hero-copy {
+    container-type: inline-size;
+  }
+
   .status {
     display: inline-flex;
     align-items: center;
@@ -254,7 +258,7 @@ const words = (lang === 'es' ? es.hero.words : en.hero.words) as string[];
 
   h1 {
     max-width: 100%;
-    font-size: clamp(2.7rem, 7.2vw, 6rem);
+    font-size: min(clamp(2.7rem, 7.2vw, 6rem), 12.6cqi);
     font-weight: 800;
     letter-spacing: -0.04em;
     line-height: 0.95;
