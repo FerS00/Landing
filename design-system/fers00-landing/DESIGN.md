@@ -73,7 +73,7 @@ h1 `clamp(2.7rem, 7.2vw, 6rem)`, ajustado por script si la palabra más larga de
 | Elemento | Riesgo | Solución |
 |---|---|---|
 | Palabra rotativa del titular | Cada palabra mide distinto | Todas las palabras apiladas e invisibles en la misma celda; la visible se superpone con `position:absolute`. La caja mide siempre lo que la palabra más larga |
-| Titular en español | "Desarrollo" y palabras largas no caben a 375 y 1280 px | `fitHeadline()`: mide cada palabra del idioma activo y reduce el `font-size` del h1 solo si alguna supera la columna. Se ejecuta al cargar, al cambiar idioma, al cargar fuentes y al redimensionar, nunca durante la animación |
+| Titular en español | "Desarrollo" y palabras largas no caben a 375 y 1280 px | El CSS limita el `font-size` del h1 a `12.6cqi` (12,6 % del ancho de su columna) desde el primer pintado, antes de que cargue el script. `fitHeadline()` queda como respaldo: mide cada palabra del idioma activo y reduce el `font-size` del h1 solo si alguna supera la columna. Se ejecuta al cargar, al cambiar idioma, al cargar fuentes y al redimensionar, nunca durante la animación |
 | Terminal | Escribir o ejecutar comandos alargaba la caja | Altura fija (320px) con scroll interno y autoscroll al final |
 | Veredicto de la demo | Texto de 1 o 2 líneas | Alto fijo de 3em |
 | Errores del formulario | Aparecer empujaba los campos | Líneas de error con `min-height` siempre presentes; mensaje de éxito igual |
@@ -83,7 +83,7 @@ h1 `clamp(2.7rem, 7.2vw, 6rem)`, ajustado por script si la palabra más larga de
 | Palabra gigante del pie | Se recortaba a 375px y la "e" final perdía parte del trazo | `clamp(2rem, 9vw, 9rem)`, `width:fit-content` y `padding-inline:.12em` para que el gradiente cubra todo el glifo |
 | Texto con gradiente (`.grad-text`) | `background-clip:text` con tracking negativo corta el último glifo | `padding-right:.08em` en todos los textos con gradiente |
 
-Prueba de aceptación en Playwright: durante 8 s de animación la altura del documento y del hero no cambian, CLS < 0.01, y ningún texto sale de su contenedor en ES y EN a 375, 768 y 1280 px.
+Prueba de aceptación en Playwright: durante 8 s de animación la altura del documento y del hero no cambian, CLS < 0.01, y ningún texto sale de su contenedor en ES y EN a 375, 768 y 1280 px. Además, la altura del hero no cambia (±1 px) entre la página sin scripts y con el titular ya ajustado, de 320 a 1440 px (`tests/e2e/hero-fit.spec.ts`).
 
 ## Interacciones
 
