@@ -99,6 +99,7 @@ test('footer preferences reopens the banner and visibility does not change docum
 });
 
 test('consent banner has no serious or critical axe violations', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await expect(page.locator('[data-consent-banner]')).toBeVisible();
   const results = await new AxeBuilder({ page }).analyze();
